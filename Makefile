@@ -130,15 +130,15 @@ PKGVERSIONTAG=dev
 PREPARE_VERSION_NAME=versions
 
 #versions
-REGISTRYVERSION=v2.8.3-patch-redis
+REGISTRYVERSION=v2.8.3-r2.2
 TRIVYVERSION=v0.69.3
 TRIVYADAPTERVERSION=v0.35.1
 NODEBUILDIMAGE=node:16.18.0
 
 # version of registry for pulling the source code
-REGISTRY_SRC_TAG=v2.8.3-harbor.1-rc.1
-# source of upstream distribution code
-DISTRIBUTION_SRC=https://github.com/goharbor/distribution.git
+REGISTRY_SRC_TAG=v2.8.3-r2.2
+# source of registry distribution code
+DISTRIBUTION_SRC=https://github.com/ryanzhou/distribution.git
 
 # dependency binaries
 REGISTRYURL=

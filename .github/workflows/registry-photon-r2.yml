@@ -1,0 +1,85 @@
+name: Publish R2 Registry Photon
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'registry-photon-v2.14.1-r2.1'
+
+env:
+  HARBOR_BASE_TAG: v2.14.1
+  IMAGE_NAME: ghcr.io/ryanzhou/registry-photon
+  IMAGE_TAG: v2.14.1-r2.1
+  DISTRIBUTION_REPOSITORY: ryanzhou/distribution
+  DISTRIBUTION_REF: v2.8.3-r2.2
+  DISTRIBUTION_COMMIT: 6b5a702aaff235469b8800615bb090f96ca08f1e
+  GOLANG_IMAGE: golang:1.24.10
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out Harbor
+        uses: actions/checkout@v6
+
+      - name: Check out patched distribution
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.DISTRIBUTION_REPOSITORY }}
+          ref: ${{ env.DISTRIBUTION_REF }}
+          path: distribution-src
+          fetch-depth: 0
+          token: ${{ secrets.DISTRIBUTION_REPO_TOKEN || github.token }}
+
+      - name: Verify patched distribution ref
+        run: |
+          set -euo pipefail
+          mv distribution-src "${RUNNER_TEMP}/distribution"
+          test "$(git -C "${RUNNER_TEMP}/distribution" rev-parse HEAD)" = "${DISTRIBUTION_COMMIT}"
+          git -C "${RUNNER_TEMP}/distribution" describe --tags --always
+
+      - name: Build registry-photon image
+        run: |
+          set -euo pipefail
+          make -f make/photon/Makefile _build_registry \
+            BUILD_BASE=false \
+            PULL_BASE_FROM_DOCKERHUB=true \
+            BASEIMAGETAG="${HARBOR_BASE_TAG}" \
+            BASEIMAGENAMESPACE=goharbor \
+            VERSIONTAG="${IMAGE_TAG}" \
+            IMAGENAMESPACE=ghcr.io/ryanzhou \
+            BUILDREG=true \
+            REGISTRY_SRC_TAG="${DISTRIBUTION_REF}" \
+            DISTRIBUTION_SRC="${RUNNER_TEMP}/distribution" \
+            GOBUILDIMAGE="${GOLANG_IMAGE}" \
+            DOCKERNETWORK=default
+
+      - name: Verify Harbor image contract
+        run: |
+          set -euo pipefail
+          upstream="goharbor/registry-photon:${HARBOR_BASE_TAG}"
+          custom="${IMAGE_NAME}:${IMAGE_TAG}"
+
+          docker pull --platform=linux/amd64 "${upstream}"
+          docker image inspect "${upstream}" "${custom}" > /tmp/registry-images.json
+
+          jq '.[0].Config | del(.Labels)' /tmp/registry-images.json > /tmp/upstream-config.json
+          jq '.[1].Config | del(.Labels)' /tmp/registry-images.json > /tmp/custom-config.json
+          diff -u /tmp/upstream-config.json /tmp/custom-config.json
+
+          test "$(docker image inspect "${custom}" --format '{{.Config.User}}')" = "harbor"
+          test "$(docker image inspect "${custom}" --format '{{json .Config.Entrypoint}}')" = '["/home/harbor/entrypoint.sh"]'
+          docker run --rm --entrypoint sh "${custom}" -c \
+            'test -x /usr/bin/registry_DO_NOT_USE_GC && grep -F "/etc/registry/config.yml" /home/harbor/entrypoint.sh'
+          docker run --rm --entrypoint /usr/bin/registry_DO_NOT_USE_GC "${custom}" --version | grep -F "${DISTRIBUTION_REF}"
+
+      - name: Log in to GHCR
+        run: |
+          printf '%s\n' "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push image
+        run: |
+          docker push "${IMAGE_NAME}:${IMAGE_TAG}"
