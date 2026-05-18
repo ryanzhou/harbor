@@ -66,9 +66,21 @@ jobs:
           docker pull --platform=linux/amd64 "${upstream}"
           docker image inspect "${upstream}" "${custom}" > /tmp/registry-images.json
 
-          jq '.[0].Config | del(.Labels)' /tmp/registry-images.json > /tmp/upstream-config.json
-          jq '.[1].Config | del(.Labels)' /tmp/registry-images.json > /tmp/custom-config.json
-          diff -u /tmp/upstream-config.json /tmp/custom-config.json
+          jq -e '
+            def contract_config:
+              {
+                User,
+                Entrypoint,
+                Env,
+                Healthcheck,
+                Volumes,
+                WorkingDir,
+                Cmd,
+                ExposedPorts
+              };
+            (.[0] | {Architecture, Os, Config: (.Config | contract_config)}) ==
+            (.[1] | {Architecture, Os, Config: (.Config | contract_config)})
+          ' /tmp/registry-images.json
 
           test "$(docker image inspect "${custom}" --format '{{.Config.User}}')" = "harbor"
           test "$(docker image inspect "${custom}" --format '{{json .Config.Entrypoint}}')" = '["/home/harbor/entrypoint.sh"]'

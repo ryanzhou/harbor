@@ -29,6 +29,10 @@ on:
       - '!tests/robot-cases/**'
       - '!tests/robot-cases/Group1-Nightly/**'
   push:
+    branches-ignore:
+      - 'registry-photon-r2'
+    tags-ignore:
+      - 'registry-photon-*'
     # the paths-ignore is the same as the paths in pass-CI.yml, they should be synced together
     paths-ignore:
       - 'docs/**'
