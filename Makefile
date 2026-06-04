@@ -130,13 +130,13 @@ PKGVERSIONTAG=dev
 PREPARE_VERSION_NAME=versions
 
 #versions
-REGISTRYVERSION=v2.8.3-r2.2
+REGISTRYVERSION=v2.8.3-r2.2-1-g2f7a8817
 TRIVYVERSION=v0.69.3
 TRIVYADAPTERVERSION=v0.35.1
 NODEBUILDIMAGE=node:16.18.0
 
 # version of registry for pulling the source code
-REGISTRY_SRC_TAG=v2.8.3-r2.2
+REGISTRY_SRC_TAG=rz/r2_parallel_upload
 # source of registry distribution code
 DISTRIBUTION_SRC=https://github.com/ryanzhou/distribution.git
 

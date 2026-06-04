@@ -4,15 +4,16 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'registry-photon-v2.14.1-r2.1'
+      - 'registry-photon-v2.14.1-r2.2'
 
 env:
   HARBOR_BASE_TAG: v2.14.1
   IMAGE_NAME: ghcr.io/ryanzhou/registry-photon
-  IMAGE_TAG: v2.14.1-r2.1
+  IMAGE_TAG: v2.14.1-r2.2
   DISTRIBUTION_REPOSITORY: ryanzhou/distribution
-  DISTRIBUTION_REF: v2.8.3-r2.2
-  DISTRIBUTION_COMMIT: 6b5a702aaff235469b8800615bb090f96ca08f1e
+  DISTRIBUTION_REF: rz/r2_parallel_upload
+  DISTRIBUTION_COMMIT: 2f7a88175c4c9abe699ab5c8978ed1de9ea6da7a
+  DISTRIBUTION_VERSION: v2.8.3-r2.2-1-g2f7a8817
   GOLANG_IMAGE: golang:1.24.10
 
 jobs:
@@ -39,7 +40,7 @@ jobs:
           set -euo pipefail
           mv distribution-src "${RUNNER_TEMP}/distribution"
           test "$(git -C "${RUNNER_TEMP}/distribution" rev-parse HEAD)" = "${DISTRIBUTION_COMMIT}"
-          git -C "${RUNNER_TEMP}/distribution" describe --tags --always
+          test "$(git -C "${RUNNER_TEMP}/distribution" describe --tags --always)" = "${DISTRIBUTION_VERSION}"
 
       - name: Build registry-photon image
         run: |
@@ -86,7 +87,7 @@ jobs:
           test "$(docker image inspect "${custom}" --format '{{json .Config.Entrypoint}}')" = '["/home/harbor/entrypoint.sh"]'
           docker run --rm --entrypoint sh "${custom}" -c \
             'test -x /usr/bin/registry_DO_NOT_USE_GC && grep -F "/etc/registry/config.yml" /home/harbor/entrypoint.sh'
-          docker run --rm --entrypoint /usr/bin/registry_DO_NOT_USE_GC "${custom}" --version | grep -F "${DISTRIBUTION_REF}"
+          docker run --rm --entrypoint /usr/bin/registry_DO_NOT_USE_GC "${custom}" --version | grep -F "${DISTRIBUTION_VERSION}"
 
       - name: Log in to GHCR
         run: |
