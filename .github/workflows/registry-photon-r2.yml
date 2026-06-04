@@ -11,9 +11,9 @@ env:
   IMAGE_NAME: ghcr.io/ryanzhou/registry-photon
   IMAGE_TAG: v2.14.1-r2.2
   DISTRIBUTION_REPOSITORY: ryanzhou/distribution
-  DISTRIBUTION_REF: rz/r2_parallel_upload
+  DISTRIBUTION_REF: v2.8.3-r2.3
   DISTRIBUTION_COMMIT: 2f7a88175c4c9abe699ab5c8978ed1de9ea6da7a
-  DISTRIBUTION_VERSION: v2.8.3-r2.2-1-g2f7a8817
+  DISTRIBUTION_VERSION: v2.8.3-r2.3
   GOLANG_IMAGE: golang:1.24.10
 
 jobs:
